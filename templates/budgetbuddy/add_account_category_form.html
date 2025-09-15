@@ -1,0 +1,30 @@
+{% extends 'budgetbuddy/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container my-5">
+  <div class="account_card p-4 mx-auto" style="max-width: 600px;">
+    <h3 class="mb-4 text-center text-primary">Create Account Category</h3>
+    <form method="POST" action="{% url 'budgetbuddy:add_account_category' %}">
+      {% csrf_token %}
+      {% for hidden in form.hidden_fields %}
+        {{ hidden }}
+      {% endfor %}
+
+      <input type="hidden" name="user" value="{{ request.user.id }}" id="id_user" />
+
+      <div class="mb-3">
+        <label for="{{ form.category_name.id_for_label }}" class="form-label">{{ form.category_name.label }}</label>
+        {{ form.category_name }}
+      </div>
+
+      <div class="mb-3">
+        <label for="{{ form.category_description.id_for_label }}" class="form-label">{{ form.category_description.label }}</label>
+        {{ form.category_description }}
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 fw-semibold">Create Category</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'budgetbuddy/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container my-5">
+  <div class="account_card p-4 mx-auto" style="max-width: 450px;">
+    <h2 class="text-center text-primary mb-4">Register</h2>
+    <form method="POST" class="custom_form">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label for="username" class="form-label">Username</label>
+        <input 
+          type="text" 
+          class="form-control" 
+          id="username" 
+          name="username" 
+          aria-describedby="usernameHelp" 
+          placeholder="Enter username" 
+          required
+        >
+      </div>
+      <div class="mb-3">
+        <label for="email" class="form-label">Email address</label>
+        <input 
+          type="email" 
+          class="form-control" 
+          id="email" 
+          name="email" 
+          aria-describedby="emailHelp" 
+          placeholder="Enter email" 
+          required
+        >
+        <div id="emailHelp" class="form-text">We'll never share your email with anyone else.</div>
+      </div>
+      <div class="mb-3">
+        <label for="password1" class="form-label">Password</label>
+        <input 
+          type="password" 
+          class="form-control" 
+          id="password1" 
+          name="password1" 
+          placeholder="Password" 
+          required
+        >
+      </div>
+      <div class="mb-4">
+        <label for="password2" class="form-label">Confirm Password</label>
+        <input 
+          type="password" 
+          class="form-control" 
+          id="password2" 
+          name="password2" 
+          placeholder="Confirm Password" 
+          required
+        >
+      </div>
+      <button type="submit" class="btn btn-primary w-100 fw-semibold">Submit</button>
+    </form>
+    <p class="text-center mt-3">
+      Or click <a href="{% url 'budgetbuddy:user_login' %}" class="form-link">here</a> to login
+    </p>
+  </div>
+</div>
+{% endblock %}

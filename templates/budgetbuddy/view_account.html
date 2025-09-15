@@ -1,0 +1,199 @@
+{% extends 'budgetbuddy/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container my-4">
+
+    <!-- Account Info Header -->
+    <div class="d-flex flex-wrap justify-content-evenly align-items-center text-center mb-4 p-3 bg-light rounded shadow-sm">
+        <h5 class="me-3">Account name: <strong>{{ bank_account.account_name }}</strong></h5>
+        <h5 class="me-3">Bank: <strong>{{ bank_account.bank_name }}</strong></h5>
+        <h5 class="me-3">Account type: <strong>{{ bank_account.account_type }}</strong></h5>
+        {% if bank_account.account_description %}
+            <h5>Description: <em>{{ bank_account.account_description }}</em></h5>
+        {% endif %}
+    </div>
+
+    <!-- Top Row: Available Funds + Savings & Actions -->
+    <div class="row g-4">
+        <!-- Available Funds + Savings Challenge -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4 border-primary">
+                <div class="card-body text-center">
+                    <h4 class="card-title text-primary mb-3">Available Funds</h4>
+                    <p class="display-5 fw-bold text-success">
+                        {{ bank_account.account_balance }} <small class="text-muted">{{ bank_account.currency }}</small>
+                    </p>
+                    <hr>
+                    {% if saving_challenge %}
+                        <h5 class="text-primary">
+                            💰 Current Challenge: <span class="fw-semibold">{{ saving_challenge }}</span>
+                        </h5>
+                    {% else %}
+                        <h6 class="text-muted fst-italic">No active savings challenge</h6>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100 border-info">
+                <div class="card-body d-flex flex-column justify-content-center text-center">
+                    <h4 class="card-title mb-4 text-info">Actions</h4>
+                    <div class="d-grid gap-3">
+                        <a href="{% url 'budgetbuddy:add_payment' %}" class="btn btn-outline-primary btn-lg fw-bold">Add Payment</a>
+                        <a href="{% url 'budgetbuddy:add_transfer' %}" class="btn btn-outline-success btn-lg fw-bold">Transfer</a>
+                        <a href="{% url 'budgetbuddy:add_transfer' %}" class="btn btn-outline-warning btn-lg fw-bold">Start Savings Challenge</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Middle Row: Monthly Expenses & Recent Transfers side by side -->
+    <div class="row g-4 mt-1">
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-info p-3">
+                <h4 class="card-title text-info text-center mb-3">Monthly Expenses</h4>
+                <div class="d-flex justify-content-center">
+                    {% if breakdown_context %}
+                        <canvas id="expensesPieChart" width="400" height="400"></canvas>
+                    {% else %}
+                        <h5 class="text-muted text-center">You have no expenses</h5>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-secondary p-3">
+                <h4 class="card-title text-secondary text-center mb-4">Recent Transfers</h4>
+                {% if transfers %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>From</th>
+                                    <th>To</th>
+                                    <th>Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transfer in transfers %}
+                                    <tr>
+                                       <td>{{ transfer.withdrawal_bank_account }}</td>
+                                       <td>{{ transfer.deposit_bank_account }}</td>
+                                       <td style="background-color: white; color: {% if bank_account == transfer.deposit_bank_account %}green{% else %}red{% endif %}; font-weight: 600;">
+                                          {% if bank_account == transfer.deposit_bank_account %}+{% else %}-{% endif %} {{ transfer.payment_amount }}
+                                       </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center fst-italic">No recent transfers</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Row: Recent Transactions full width -->
+    <div class="row my-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-warning p-3">
+                <h4 class="card-title text-warning text-center mb-3">Recent Transactions</h4>
+                <div class="table-responsive recent_transactions_container">
+                    {% if payments %}
+                        <table class="table table-sm table-hover align-middle">
+                            <thead class="table-warning">
+                                <tr>
+                                    <th>Amount</th>
+                                    <th>Recurring</th>
+                                    <th>Frequency</th>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th>Category</th>
+                                    <th>Method</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Note</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in payments %}
+                                    <tr>
+                                        <td style="background-color: white; color: {% if payment.payment_type == 'deposit' %}green{% else %}red{% endif %}; font-weight: 600;">
+                                            {% if payment.payment_type == 'deposit' %}+{% else %}-{% endif %} {{ payment.payment_amount }}
+                                        </td>
+                                        <td>{{ payment.recurring|yesno:"Yes,No" }}</td>
+                                        <td>{{ payment.recurring_payment_frequency|default:"N/A" }}</td>
+                                        <td>{{ payment.recurring_payment_start_date|default:"N/A" }}</td>
+                                        <td>{{ payment.recurring_payment_end_date|default:"N/A" }}</td>
+                                        <td>{{ payment.category }}</td>
+                                        <td>{{ payment.payment_method }}</td>
+                                        <td>{{ payment.payment_date }}</td>
+                                        <td>{{ payment.status }}</td>
+                                        <td>{{ payment.note|default:"N/A" }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <p class="text-muted fst-italic text-center">You have no transaction history</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Home Button Include -->
+    <div class="my-4 text-center">
+        {% include "budgetbuddy/includes/home_btn_inc.html" %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ breakdown_context.categories|json_script:"categories-data" }}
+    {{ breakdown_context.amounts|json_script:"amounts-data" }}
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+    
+    <script>
+    var categories = JSON.parse(document.getElementById('categories-data').textContent);
+    var amounts = JSON.parse(document.getElementById('amounts-data').textContent);
+
+    var ctx = document.getElementById('expensesPieChart').getContext('2d');
+    var expensesPieChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: categories, 
+            datasets: [{
+                data: amounts, 
+                backgroundColor: [
+                    '#f1c40f', '#e74c3c', '#2ecc71', '#3498db', '#9b59b6'
+                ],
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'top' },
+                datalabels: {
+                    formatter: (value, ctx) => {
+                        const total = ctx.dataset.data.reduce((acc, val) => acc + val, 0);
+                        const percentage = ((value / total) * 100).toFixed(2) + '%';
+                        return percentage;
+                    },
+                    color: '#fff',
+                }
+            }
+        },
+        plugins: [ChartDataLabels]
+    });
+    </script>
+{% endblock %}

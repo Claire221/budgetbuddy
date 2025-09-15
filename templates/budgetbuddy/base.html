@@ -1,0 +1,192 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>{% block title %}Budget Buddy{% endblock %}</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{% static 'budgetbuddy/css/styles.css' %}" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
+    
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg custom_navbar px-4">
+    <a class="navbar-brand" href="{% url 'budgetbuddy:home' %}">Budget Buddy</a>
+    <button
+      class="navbar-toggler"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#navbarNav"
+      aria-controls="navbarNav"
+      aria-expanded="false"
+      aria-label="Toggle navigation"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+        <li class="nav-item mx-1">
+          <a class="nav-link" href="{% url 'budgetbuddy:home' %}">Home</a>
+        </li>
+        {% if user.is_authenticated %}
+          <li class="nav-item mx-1">
+            <a class="nav-link" href="{% url 'budgetbuddy:user_logout' %}">Logout</a>
+          </li>
+        {% else %}
+          <li class="nav-item mx-1">
+            <a class="nav-link" href="{% url 'budgetbuddy:register' %}">Register</a>
+          </li>
+          <li class="nav-item mx-1">
+            <a class="nav-link" href="{% url 'budgetbuddy:user_login' %}">Login</a>
+          </li>
+        {% endif %}
+      </ul>
+    </div>
+  </nav>
+
+  {% block content %}
+  <div class="container my-4">
+
+    <div class="row g-4">
+      <!-- Left column: wider cards -->
+      <div class="col-md-5 d-flex flex-column gap-4">
+
+        <!-- Available Funds -->
+        <div class="account_card p-4 text-center">
+          <h3>Available Funds</h3>
+          <p class="fs-3 fw-bold">{{ bank_account.account_balance }} ({{ bank_account.currency }})</p>
+        </div>
+
+        <!-- Savings Challenge -->
+        <div class="account_card p-4 text-center">
+          {% if saving_challenge %}
+            <h5>Saving Challenge:</h5>
+            <p class="fs-5">{{ saving_challenge }}</p>
+          {% else %}
+            <h5>You currently have no savings challenges</h5>
+          {% endif %}
+        </div>
+
+        <!-- Actions -->
+        <div class="account_card p-3">
+          <div class="d-grid gap-2">
+            <a href="{% url 'budgetbuddy:add_payment' %}" class="btn custom_btn">Add Payment</a>
+            <a href="{% url 'budgetbuddy:add_transfer' %}" class="btn custom_btn">Transfer</a>
+            <a href="{% url 'budgetbuddy:add_transfer' %}" class="btn custom_btn">Savings Challenge</a>
+          </div>
+        </div>
+
+        <!-- Recent Transfers under actions -->
+        <div class="account_card p-3">
+          <h3>Recent Transfers</h3>
+          {% if transfers %}
+            <div class="table-responsive">
+              <table class="table table-striped mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">From Account</th>
+                    <th scope="col">To Account</th>
+                    <th scope="col">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for transfer in transfers %}
+                    <tr class="{% if transfer.payment_type == 'deposit' %}deposit{% else %}withdrawal{% endif %}">
+                      <td>{{ transfer.withdrawal_bank_account }}</td>
+                      <td>{{ transfer.deposit_bank_account }}</td>
+                      <td>{{ transfer.payment_amount }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p>You have no transaction history</p>
+          {% endif %}
+        </div>
+
+      </div>
+
+      <!-- Right column: expenses and recent transactions -->
+      <div class="col-md-7 d-flex flex-column gap-4">
+
+        <!-- Monthly Expenses -->
+        <div class="account_card p-4 text-center">
+          <h3>Monthly Expenses</h3>
+          {% if breakdown_context %}
+            <canvas id="expensesPieChart" width="400" height="400"></canvas>
+          {% else %}
+            <h5>You have no expenses</h5>
+          {% endif %}
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="account_card p-3">
+          <h3>Recent Transactions</h3>
+          <div class="recent_transactions_container">
+            {% if payments %}
+              <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                  <thead>
+                    <tr>
+                      <th>Amount</th>
+                      <th>Recurring</th>
+                      <th>Frequency</th>
+                      <th>Start Date</th>
+                      <th>End Date</th>
+                      <th>Category</th>
+                      <th>Method</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th>Note</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for payment in payments %}
+                      <tr class="{% if payment.payment_type == 'deposit' %}deposit{% else %}withdrawal{% endif %}">
+                        <td>{% if payment.payment_type == 'deposit' %}+{% else %}-{% endif %}{{ payment.payment_amount }}</td>
+                        <td>{% if payment.recurring %}Yes{% else %}No{% endif %}</td>
+                        <td>{{ payment.recurring_payment_frequency|default:"N/A" }}</td>
+                        <td>{{ payment.recurring_payment_start_date|default:"N/A" }}</td>
+                        <td>{{ payment.recurring_payment_end_date|default:"N/A" }}</td>
+                        <td>{{ payment.category }}</td>
+                        <td>{{ payment.payment_method }}</td>
+                        <td>{{ payment.payment_date }}</td>
+                        <td>{{ payment.status }}</td>
+                        <td>{{ payment.note|default:"N/A" }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p>You have no transaction history</p>
+            {% endif %}
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Home Button Centered -->
+    <div class="home_btn_container">
+      {% include "budgetbuddy/includes/home_btn_inc.html" %}
+    </div>
+
+  </div>
+  {% endblock %}
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  
+  {% block scripts %}
+  {% endblock %}
+</body>
+</html>

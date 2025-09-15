@@ -1,0 +1,32 @@
+{% extends 'budgetbuddy/base.html' %}
+{% load static %}
+
+{% block content %}
+    <div class="flex homepage_container">
+        <h3 class="homepage_title">Your accounts dashboard</h3>
+
+        <div>
+            show helpful stats like what they spend the most money on.. ect
+        </div>
+
+        <div class="homepage_section">
+            {% if bank_account_categories %}
+                {% for bank_account_category in bank_account_categories %}
+                    <div class="container-fluid border border-primary my-3 text-center"> 
+                        <h4>{{ bank_account_category.category_name }}</h4>
+                        <p>{{ bank_account_category.category_description }}</p>
+                        {% include "budgetbuddy\includes\display_account_inc.html" %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="alert alert-primary">
+                    <p>No bank accounts have been added.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <button type="button" class="btn btn-outline-primary "><a href="{% url 'budgetbuddy:add_account_category' %}">Create new account category</a></button>
+    
+    </div>
+
+{% endblock %}
